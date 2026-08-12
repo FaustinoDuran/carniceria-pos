@@ -37,6 +37,8 @@ const friendlyMessages: Record<string, string> = {
 
   'Debt not found': 'No se encontró la deuda.',
   'Cannot record debt payment without an active close': 'No hay una caja abierta para registrar el pago.',
+  'Debt is already settled': 'La deuda ya está saldada.',
+  'Payment amount must be greater than 0': 'El monto a cobrar debe ser mayor a 0.',
   'Debt payment could not be recorded': 'No se pudo registrar el pago. Revisá el monto y el estado de la deuda.',
 
   'There is already an active close': 'Ya hay una caja abierta.',

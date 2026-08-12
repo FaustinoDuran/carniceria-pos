@@ -1,3 +1,4 @@
+export * from './schemas/money'
 export * from './schemas/customer.schema'
 export * from './schemas/sales.schema'
 export * from './schemas/sale-details.schema'

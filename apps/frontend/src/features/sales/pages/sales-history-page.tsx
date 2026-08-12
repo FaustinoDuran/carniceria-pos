@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
 import { Money } from '@/components/common/money'
+import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
@@ -23,7 +24,7 @@ import { useDeleteSale, useSaleDetails, useSales, useUpdateSale } from '../hooks
 
 function SaleDetailsRow({ saleId }: { saleId: number }) {
   const details = useSaleDetails(saleId)
-  if (details.isLoading) return <div className="p-3 text-sm text-slate-500">Cargando detalles...</div>
+  if (details.isLoading) return <div className="flex items-center gap-2 p-3 text-sm text-slate-500"><Spinner size="sm" /> Cargando detalles…</div>
   if (!details.data?.length) return <div className="p-3 text-sm text-slate-500">Sin detalle de cortes.</div>
   return (
     <div className="rounded-md bg-slate-50 p-3">
@@ -226,7 +227,7 @@ function EditSaleDialog({ sale, open, onOpenChange }: { sale: Sale | null; open:
             onClick={submit}
             disabled={updateSale.isPending || (detailsRequired && editableDetails.length === 0) || (requiresCustomer && !customerId)}
           >
-            Guardar
+            {updateSale.isPending ? <><Spinner size="sm" /> Guardando…</> : 'Guardar'}
           </Button>
         </div>
       </DialogContent>
@@ -342,7 +343,7 @@ export function SalesHistoryPage() {
                           disabled={printingSaleId === sale.id}
                           onClick={() => handlePrintRemito(sale)}
                         >
-                          <Printer className="h-4 w-4" />
+                          {printingSaleId === sale.id ? <Spinner size="sm" /> : <Printer className="h-4 w-4" />}
                         </Button>
                         {!sale.close_id ? (
                           <Button
@@ -367,7 +368,7 @@ export function SalesHistoryPage() {
           {sales.hasNextPage ? (
             <div className="flex justify-center pt-2">
               <Button variant="outline" onClick={() => sales.fetchNextPage()} disabled={sales.isFetchingNextPage}>
-                {sales.isFetchingNextPage ? 'Cargando...' : 'Ver más'}
+                {sales.isFetchingNextPage ? <><Spinner size="sm" /> Cargando…</> : 'Ver más'}
               </Button>
             </div>
           ) : null}

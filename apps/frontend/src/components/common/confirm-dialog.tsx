@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/common/spinner'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -42,7 +43,7 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button variant="destructive" disabled={isPending} onClick={onConfirm}>
-              {confirmLabel}
+              {isPending ? <><Spinner size="sm" /> Procesando…</> : confirmLabel}
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>

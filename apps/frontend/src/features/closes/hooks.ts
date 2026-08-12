@@ -20,8 +20,8 @@ export function useCloses(filters?: CloseFilters) {
   })
 }
 
-export function useCloseReport(id: number) {
-  return useQuery({ queryKey: queryKeys.closeReport(id), queryFn: () => getCloseReport(id), enabled: Number.isFinite(id) })
+export function useCloseReport(id: number, enabled = true) {
+  return useQuery({ queryKey: queryKeys.closeReport(id), queryFn: () => getCloseReport(id), enabled: enabled && Number.isFinite(id) })
 }
 
 export function useStartClose() {

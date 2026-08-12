@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
 import { Money } from '@/components/common/money'
+import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
@@ -48,7 +49,9 @@ function ExpenseForm({ onCreated }: { onCreated?: () => void }) {
       <div className="space-y-2"><Label>Categoría</Label><Input {...form.register('category')} /></div>
       <div className="space-y-2"><Label>Monto</Label><DecimalInput {...form.register('amount', decimalValue)} /></div>
       <div className="space-y-2"><Label>Descripción</Label><Textarea {...form.register('description')} /></div>
-      <Button className="w-full" type="submit" disabled={createExpense.isPending}>Registrar gasto</Button>
+      <Button className="w-full" type="submit" disabled={createExpense.isPending}>
+        {createExpense.isPending ? <><Spinner size="sm" /> Registrando…</> : 'Registrar gasto'}
+      </Button>
     </form>
   )
 }
@@ -73,7 +76,9 @@ function EditExpenseDialog({ expense, open, onOpenChange }: { expense: Expense |
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={submit} disabled={updateExpense.isPending}>Guardar</Button>
+          <Button onClick={submit} disabled={updateExpense.isPending}>
+            {updateExpense.isPending ? <><Spinner size="sm" /> Guardando…</> : 'Guardar'}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

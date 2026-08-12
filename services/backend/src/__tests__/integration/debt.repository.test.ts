@@ -169,12 +169,14 @@ describe('DebtRepository', () => {
             expect(updatedDebt[0].amount).toBe(0)
         })
 
-        it('should return null when paid amount exceeds remaining debt', async () => {
+        it('should settle the debt when paid amount exceeds the remaining balance', async () => {
             const customer = await createTestCustomer()
             const sale = await createTestSale()
             const debt = await createTestDebt(sale.id, customer.id)
             const close = await createTestClose()
 
+            // Pagar por encima del saldo (los centavos se ocultan en la UI) salda la deuda
+            // cobrando exactamente el saldo; el resto es vuelto y no se registra.
             const result = await debtService.recordPayment(
                 debt.id,
                 close.id,
@@ -184,13 +186,14 @@ describe('DebtRepository', () => {
             const updatedDebt = await debtRepository.getAll({ id: debt.id })
             const events = await debtRepository.getPaymentEvents({ debt_id: debt.id })
 
-            expect(result).toBeNull()
-            expect(updatedDebt[0].status).toBe('pending')
-            expect(updatedDebt[0].amount).toBe(1500)
-            expect(events).toHaveLength(0)
+            expect(result).not.toBeNull()
+            expect(result?.paid_amount).toBe(1500)
+            expect(updatedDebt[0].status).toBe('paid')
+            expect(updatedDebt[0].amount).toBe(0)
+            expect(events).toHaveLength(1)
         })
 
-        it('should return null if trying to pay an already paid debt', async () => {
+        it('should reject paying an already settled debt', async () => {
             const customer = await createTestCustomer()
             const sale = await createTestSale()
             const debt = await createTestDebt(sale.id, customer.id)
@@ -202,15 +205,16 @@ describe('DebtRepository', () => {
                 createRecordDebtPaymentData(1500, 'cash')
             )
 
-            const result = await debtService.recordPayment(
-                debt.id,
-                close.id,
-                createRecordDebtPaymentData(100, 'cash')
-            )
+            await expect(
+                debtService.recordPayment(
+                    debt.id,
+                    close.id,
+                    createRecordDebtPaymentData(100, 'cash')
+                )
+            ).rejects.toThrow('Debt is already settled')
 
             const events = await debtRepository.getPaymentEvents({ debt_id: debt.id })
 
-            expect(result).toBeNull()
             expect(events).toHaveLength(1)
         })
 

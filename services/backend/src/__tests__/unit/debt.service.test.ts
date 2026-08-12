@@ -54,26 +54,30 @@ describe('DebtService', () => {
             expect(debtRepository.createPaymentEvent).not.toHaveBeenCalled()
         })
 
-        it('should return null when debt is already paid', async () => {
+        it('should throw when debt is already settled', async () => {
             vi.spyOn(debtRepository, 'getByIdForUpdate').mockResolvedValue(
                 createMockDebtForPayment({ amount: 300, status: 'paid' }),
             )
 
-            const result = await debtService.recordPayment(
-                1,
-                1,
-                createMockRecordDebtPayment(),
-            )
+            await expect(
+                debtService.recordPayment(1, 1, createMockRecordDebtPayment()),
+            ).rejects.toThrow('Debt is already settled')
 
-            expect(result).toBeNull()
             expect(debtRepository.updatePaymentState).not.toHaveBeenCalled()
             expect(debtRepository.createPaymentEvent).not.toHaveBeenCalled()
         })
 
-        it('should return null when paid amount exceeds debt amount', async () => {
+        it('should settle the debt when paid amount exceeds the outstanding balance', async () => {
+            // Los centavos se ocultan en la UI: el cajero puede tipear un entero por encima
+            // del saldo. En vez de rechazar, cobramos exactamente el saldo y saldamos la deuda.
+            const updatedDebt = createMockDebt({ status: 'paid', amount: 0, pay_method: 'cash', updated_at: new Date() })
+            const event = createMockDebtPaymentEvent({ paid_amount: 300, pay_method: 'cash' })
+
             vi.spyOn(debtRepository, 'getByIdForUpdate').mockResolvedValue(
                 createMockDebtForPayment({ amount: 300 }),
             )
+            vi.spyOn(debtRepository, 'updatePaymentState').mockResolvedValue(updatedDebt)
+            vi.spyOn(debtRepository, 'createPaymentEvent').mockResolvedValue(event)
 
             const result = await debtService.recordPayment(
                 1,
@@ -81,9 +85,15 @@ describe('DebtService', () => {
                 createMockRecordDebtPayment({ paid_amount: 500 }),
             )
 
-            expect(result).toBeNull()
-            expect(debtRepository.updatePaymentState).not.toHaveBeenCalled()
-            expect(debtRepository.createPaymentEvent).not.toHaveBeenCalled()
+            expect(result).toEqual(event)
+            expect(debtRepository.updatePaymentState).toHaveBeenCalledWith(
+                1,
+                { amount: 0, status: 'paid', pay_method: 'cash' },
+                mockClient,
+            )
+            // El evento registra el saldo real (300), no lo tipeado (500).
+            const recordedPayment = vi.mocked(debtRepository.createPaymentEvent).mock.calls[0][2]
+            expect(recordedPayment.paid_amount).toBe(300)
         })
 
         it('should apply partial payment and create payment event', async () => {

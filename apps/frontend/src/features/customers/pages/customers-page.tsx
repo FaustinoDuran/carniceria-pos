@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
 import { PageHeader } from '@/components/common/page-header'
+import { Spinner } from '@/components/common/spinner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -56,7 +57,9 @@ function CustomerDialog({ customer, open, onOpenChange }: { customer?: Customer 
           <div className="space-y-2"><Label>DNI</Label><Input {...form.register('dni')} /></div>
           <div className="md:col-span-2 flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={createCustomer.isPending || updateCustomer.isPending}>Guardar</Button>
+            <Button type="submit" disabled={createCustomer.isPending || updateCustomer.isPending}>
+              {createCustomer.isPending || updateCustomer.isPending ? <><Spinner size="sm" /> Guardando…</> : 'Guardar'}
+            </Button>
           </div>
         </form>
       </DialogContent>

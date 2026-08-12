@@ -1,10 +1,10 @@
 import { Download, Eye, LockKeyhole, Play, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { PageHeader } from '@/components/common/page-header'
 import { LoadingState } from '@/components/common/loading-state'
 import { EmptyState } from '@/components/common/empty-state'
 import { Money } from '@/components/common/money'
+import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,6 +14,38 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, formatTime } from '@/lib/formatters'
 import { useActiveClose, useCloses, useDownloadClosePdf, useFinishClose, useStartClose } from '../hooks'
+import { CloseReportView } from '../components/close-report-view'
+import type { Close } from '../api'
+
+function CloseReportDialog({ close, open, onOpenChange }: { close: Close | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const downloadPdf = useDownloadClosePdf()
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(96vw,1100px)]">
+        <DialogHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+            <div>
+              <DialogTitle>Cierre #{close?.id}</DialogTitle>
+              {close ? (
+                <p className="mt-1 text-sm text-slate-500">
+                  {formatDate(close.start_at)} · {formatTime(close.start_at)} a {formatTime(close.end_at)}
+                </p>
+              ) : null}
+            </div>
+            {close ? (
+              <Button onClick={() => downloadPdf.mutate(close.id)} disabled={downloadPdf.isPending}>
+                {downloadPdf.isPending ? <><Spinner size="sm" /> Descargando…</> : <><Download className="h-4 w-4" /> Descargar PDF</>}
+              </Button>
+            ) : null}
+          </div>
+        </DialogHeader>
+        {/* La consulta del reporte se dispara solo cuando el modal esta abierto. */}
+        {close ? <CloseReportView closeId={close.id} enabled={open} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 function FinishCloseDialog({ closeId, open, onOpenChange }: { closeId: number | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [expectedCash, setExpectedCash] = useState<number | null>(null)
@@ -45,7 +77,9 @@ function FinishCloseDialog({ closeId, open, onOpenChange }: { closeId: number | 
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button variant="destructive" onClick={submit} disabled={finishClose.isPending}>Confirmar cierre</Button>
+            <Button variant="destructive" onClick={submit} disabled={finishClose.isPending}>
+              {finishClose.isPending ? <><Spinner size="sm" /> Cerrando…</> : 'Confirmar cierre'}
+            </Button>
           </div>
         </div>
       </DialogContent>
@@ -58,6 +92,7 @@ export function ClosesPage() {
   const startClose = useStartClose()
   const downloadPdf = useDownloadClosePdf()
   const [finishOpen, setFinishOpen] = useState(false)
+  const [reportClose, setReportClose] = useState<Close | null>(null)
   const [exactDate, setExactDate] = useState('')
   const [month, setMonth] = useState('')
 
@@ -81,7 +116,7 @@ export function ClosesPage() {
                   <p className="font-semibold text-slate-950">Caja abierta desde {formatTime(activeClose.data.start_at)}</p>
                   <p className="text-sm text-slate-500">{formatDate(activeClose.data.start_at)}</p>
                 </div>
-                <Button variant="destructive" onClick={() => setFinishOpen(true)}><LockKeyhole className="h-4 w-4" /> Cerrar caja</Button>
+                <Button variant="destructive" onClick={() => setFinishOpen(true)} className="w-full sm:w-auto"><LockKeyhole className="h-4 w-4" /> Cerrar caja</Button>
               </>
             ) : (
               <>
@@ -89,7 +124,9 @@ export function ClosesPage() {
                   <p className="font-semibold text-slate-950">No hay caja abierta</p>
                   <p className="text-sm text-slate-500">Se abrirá automáticamente con la primera venta o podés abrirla ahora.</p>
                 </div>
-                <Button onClick={() => startClose.mutate()} disabled={startClose.isPending}><Play className="h-4 w-4" /> Abrir caja</Button>
+                <Button onClick={() => startClose.mutate()} disabled={startClose.isPending} className="w-full sm:w-auto">
+                  {startClose.isPending ? <Spinner size="sm" /> : <Play className="h-4 w-4" />} Abrir caja
+                </Button>
               </>
             )}
           </CardContent>
@@ -141,8 +178,22 @@ export function ClosesPage() {
                       <TableCell><Money value={close.total_expense} /></TableCell>
                       <TableCell><Money value={close.total_income - close.total_expense} /></TableCell>
                       <TableCell className="text-right">
-                        <Link className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100" to={`/cierres/${close.id}`}><Eye className="h-4 w-4" /></Link>
-                        {close.end_at ? <Button variant="ghost" size="icon" onClick={() => downloadPdf.mutate(close.id)}><Download className="h-4 w-4" /></Button> : null}
+                        {close.end_at ? (
+                          <>
+                            <Button aria-label="Ver cierre" variant="ghost" size="icon" onClick={() => setReportClose(close)}><Eye className="h-4 w-4" /></Button>
+                            <Button
+                              aria-label="Descargar PDF"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => downloadPdf.mutate(close.id)}
+                              disabled={downloadPdf.isPending && downloadPdf.variables === close.id}
+                            >
+                              {downloadPdf.isPending && downloadPdf.variables === close.id ? <Spinner size="sm" /> : <Download className="h-4 w-4" />}
+                            </Button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-slate-400">En curso</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -160,6 +211,7 @@ export function ClosesPage() {
         </Card>
       </div>
       <FinishCloseDialog closeId={activeClose.data?.id || null} open={finishOpen} onOpenChange={setFinishOpen} />
+      <CloseReportDialog close={reportClose} open={!!reportClose} onOpenChange={(open) => !open && setReportClose(null)} />
     </>
   )
 }

@@ -5,11 +5,11 @@ type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructiv
 type ButtonSize = 'default' | 'sm' | 'icon'
 
 const variants: Record<ButtonVariant, string> = {
-  default: 'bg-red-700 text-white hover:bg-red-800',
+  default: 'bg-brand text-brand-fg shadow-sm hover:bg-brand-dark',
   secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200',
-  outline: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
+  outline: 'border border-slate-300 bg-white text-slate-800 hover:bg-brand-softer hover:border-brand/40 hover:text-brand-darker',
   ghost: 'text-slate-700 hover:bg-slate-100',
-  destructive: 'bg-red-600 text-white hover:bg-red-700',
+  destructive: 'bg-brand-dark text-white hover:bg-brand-darker',
 }
 
 const sizes: Record<ButtonSize, string> = {
@@ -29,7 +29,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         className,

@@ -1,4 +1,4 @@
-import { DebtData } from '@carniceria/shared'
+import { DebtData, toWholePeso } from '@carniceria/shared'
 import { PoolClient } from 'pg'
 import { withTransaction } from '../../shared/transaction.helper'
 import { debtRepository } from './debt.repository'
@@ -7,7 +7,7 @@ import { Debt } from './models/debt.model'
 import { DebtDTO } from './models/debt.dto'
 import { DebtPaymentEvent } from './models/debtPaymentEvent.model'
 import { RecordDebtPayment } from './models/recordDebtPayment.model'
-import { NotFoundError } from '../../shared/errors'
+import { BusinessError, NotFoundError } from '../../shared/errors'
 
 export class DebtService implements IDebtService {
     async create(data: DebtDTO, client?: PoolClient): Promise<Debt> {
@@ -38,11 +38,21 @@ export class DebtService implements IDebtService {
                 return null
             }
 
-            if (debt.status === 'paid' || paymentData.paid_amount > debt.amount) {
-                return null
+            if (debt.status === 'paid') {
+                throw new BusinessError('Debt is already settled')
             }
 
-            const remainingAmount = Number((debt.amount - paymentData.paid_amount).toFixed(2))
+            // El saldo se maneja en pesos enteros. Cobrar por encima del saldo salda la
+            // deuda: se registra exactamente el saldo pendiente y el resto es vuelto (no
+            // entra a la caja), asi el cajero puede tipear un entero sin romper el cuadre.
+            const outstanding = toWholePeso(debt.amount)
+            const effectivePaid = Math.min(paymentData.paid_amount, outstanding)
+
+            if (effectivePaid <= 0) {
+                throw new BusinessError('Payment amount must be greater than 0')
+            }
+
+            const remainingAmount = outstanding - effectivePaid
             const nextStatus: DebtData['status'] = remainingAmount === 0 ? 'paid' : 'partial'
 
             const updatedDebt = await debtRepository.updatePaymentState(
@@ -59,7 +69,12 @@ export class DebtService implements IDebtService {
                 return null
             }
 
-            return debtRepository.createPaymentEvent(id, close_id, paymentData, client)
+            const settledPayment = new RecordDebtPayment({
+                paid_amount: effectivePaid,
+                pay_method: paymentData.pay_method,
+            })
+
+            return debtRepository.createPaymentEvent(id, close_id, settledPayment, client)
         })
     }
 

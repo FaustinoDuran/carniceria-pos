@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { positiveMoney } from './money'
 
 export const CreateExpensesSchema = z.object({
     category: z.string().min(3, 'Category is required'),
-    amount: z.number().positive('Amount must be a positive number'),
+    amount: positiveMoney('Amount must be a positive number'),
     description: z.string().optional(),
-    
+
 })
 
 export const ExpensesSchema = CreateExpensesSchema.extend({
@@ -16,7 +17,7 @@ export const ExpensesSchema = CreateExpensesSchema.extend({
 
 export const UpdateExpensesSchema = z.object({
     category: z.string().min(3, 'Category is required').optional(),
-    amount: z.number().positive('Amount must be a positive number').optional(),
+    amount: positiveMoney('Amount must be a positive number').optional(),
     description: z.string().optional(),
 })
 

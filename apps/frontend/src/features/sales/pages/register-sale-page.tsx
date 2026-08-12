@@ -4,6 +4,7 @@ import { KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { PageHeader } from '@/components/common/page-header'
 import { Money } from '@/components/common/money'
+import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -233,14 +234,14 @@ export function RegisterSalePage() {
         <Card>
           <CardHeader><CardTitle>Resumen</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-sm text-slate-500">Total a registrar</p>
-              <p className="text-3xl font-semibold text-slate-950">
+            <div className="rounded-xl border border-brand/15 bg-brand-softer p-4">
+              <p className="text-sm text-brand-dark/80">Total a registrar</p>
+              <p className="text-3xl font-bold text-brand-darker">
                 <Money value={(useDetails ? meatTotal : Number(amountMeat || 0)) + Number(amountMerchandise || 0)} />
               </p>
             </div>
             <Button className="w-full" type="submit" disabled={createSale.isPending}>
-              Registrar venta
+              {createSale.isPending ? <><Spinner size="sm" /> Registrando…</> : 'Registrar venta'}
             </Button>
           </CardContent>
         </Card>

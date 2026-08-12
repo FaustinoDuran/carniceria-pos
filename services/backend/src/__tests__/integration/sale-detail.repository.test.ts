@@ -16,22 +16,25 @@ describe('SaleDetailRepository', () => {
             expect(created).toHaveLength(2)
             expect(created[0].sale_id).toBe(sale.id)
             expect(created[1].sale_id).toBe(sale.id)
-            expect(created[0].subtotal).toBe(25)
-            expect(created[1].subtotal).toBe(13.8)
+            // El precio se redondea a peso entero (12.5 -> 13, 6.9 -> 7) y el subtotal
+            // resultante tambien: el sistema no maneja centavos.
+            expect(created[0].subtotal).toBe(26)
+            expect(created[1].subtotal).toBe(14)
             expect(created[0].created_at).toBeInstanceOf(Date)
             expect(created[1].created_at).toBeInstanceOf(Date)
         })
 
-        it('should calculate subtotal with 2 decimal precision', async () => {
+        it('should round subtotal to whole pesos', async () => {
             const sale = await createTestSale()
             const details = [
-                createTestSaleDetailData({ cut_name: 'Bife', price_per_kg: 17.35, weight_kg: 1.25 })
+                createTestSaleDetailData({ cut_name: 'Bife', price_per_kg: 333, weight_kg: 1.5 })
             ]
 
             const created = await saleDetailRepository.createMany(sale.id, details)
 
             expect(created).toHaveLength(1)
-            expect(created[0].subtotal).toBe(21.69)
+            // 333 x 1.5 = 499.5 -> se redondea a 500 (pesos enteros).
+            expect(created[0].subtotal).toBe(500)
         })
     })
 

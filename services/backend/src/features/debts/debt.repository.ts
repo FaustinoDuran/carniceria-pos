@@ -80,13 +80,29 @@ export class DebtRepository {
     }
 
     async getGeneratedForCloseReport(close_id: number): Promise<CloseReportGeneratedDebt[]> {
+        // `debts.amount` guarda el SALDO pendiente (se reduce con cada cobro), no el monto
+        // original del fiado. Para el cuadre necesitamos el fiado GENERADO en el dia, que es
+        // el monto original = saldo actual + todo lo ya cobrado de esa deuda. Si no, una venta
+        // en cta cte generada y cobrada parcialmente el mismo dia descuadra por lo cobrado.
         const { rows } = await pool.query(
             `SELECT
-                debts.*,
+                debts.id,
+                debts.sales_id,
+                debts.customer_id,
+                debts.status,
+                debts.pay_method,
+                debts.created_at,
+                debts.updated_at,
+                debts.amount + COALESCE(paid.total, 0) AS amount,
                 CONCAT_WS(' ', customers.name, customers.last_name) AS customer_name
              FROM debts
              INNER JOIN sales ON sales.id = debts.sales_id
              INNER JOIN customers ON customers.id = debts.customer_id
+             LEFT JOIN (
+                SELECT debt_id, SUM(paid_amount) AS total
+                FROM debt_payment_events
+                GROUP BY debt_id
+             ) paid ON paid.debt_id = debts.id
              WHERE sales.close_id = $1
              ORDER BY debts.created_at DESC`,
             [close_id],

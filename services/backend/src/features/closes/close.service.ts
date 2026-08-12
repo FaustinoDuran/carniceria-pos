@@ -92,10 +92,14 @@ export class CloseService implements ICloseService {
       throw new BusinessError('Close report can only be generated for finished closes')
     }
 
-    const sales = await saleRepository.getAll({ close_id: id })
-    const expenses = await expenseRepository.getAll({ close_id: id })
-    const generatedDebts = await debtRepository.getGeneratedForCloseReport(id)
-    const paidDebts = await debtRepository.getPaidForCloseReport(id)
+    // Consultas independientes en paralelo: cada una es un round-trip a la base,
+    // en serie sumaban ~1s. En paralelo la latencia es la de la consulta mas lenta.
+    const [sales, expenses, generatedDebts, paidDebts] = await Promise.all([
+      saleRepository.getAll({ close_id: id }),
+      expenseRepository.getAll({ close_id: id }),
+      debtRepository.getGeneratedForCloseReport(id),
+      debtRepository.getPaidForCloseReport(id),
+    ])
 
     const cashSales = sales.filter((sale) => sale.pay_method === 'cash')
     const transferSales = sales.filter((sale) => sale.pay_method === 'transfer')

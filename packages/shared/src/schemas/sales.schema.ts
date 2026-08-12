@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { nonNegativeMoney } from './money'
 
 export const CreateSalesSchema = z.object({
-    amount_meat: z.number().min(0).default(0),
-    amount_merchandise: z.number().min(0).default(0),
+    amount_meat: nonNegativeMoney().default(0),
+    amount_merchandise: nonNegativeMoney().default(0),
     pay_method: z.enum(['cash', 'credit', 'cc', 'debit', 'transfer']),
 })
 
@@ -13,8 +14,8 @@ export const SalesSchema = CreateSalesSchema.extend({
 })
 
 export const UpdateSalesSchema = z.object({
-    amount_meat: z.number().min(0).optional(),
-    amount_merchandise: z.number().min(0).optional(),
+    amount_meat: nonNegativeMoney().optional(),
+    amount_merchandise: nonNegativeMoney().optional(),
     pay_method: z.enum(['cash', 'credit', 'cc', 'debit', 'transfer']).optional(),
 })
 
