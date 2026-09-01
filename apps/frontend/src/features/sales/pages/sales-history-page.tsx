@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label'
 import { formatDate, formatTime, payMethodLabel, saleTotal } from '@/lib/formatters'
 import { getErrorMessage } from '@/lib/errors'
-import { useCustomers } from '@/features/customers/hooks'
+import { CustomerCombobox } from '@/features/customers/components/customer-combobox'
 import { getSaleRemitoPdf, Sale, SaleDetail } from '../api'
 import { useDeleteSale, useSaleDetails, useSales, useUpdateSale } from '../hooks'
 
@@ -52,7 +52,6 @@ function calculateDetailTotal(details: EditableSaleDetail[]) {
 function EditSaleDialog({ sale, open, onOpenChange }: { sale: Sale | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const updateSale = useUpdateSale()
   const saleDetails = useSaleDetails(sale?.id ?? 0, open && !!sale)
-  const customersQuery = useCustomers(undefined)
   const [amountMeat, setAmountMeat] = useState(sale?.amount_meat ?? 0)
   const [amountMerchandise, setAmountMerchandise] = useState(sale?.amount_merchandise ?? 0)
   const [payMethod, setPayMethod] = useState<Sale['pay_method']>(sale?.pay_method ?? 'cash')
@@ -141,16 +140,7 @@ function EditSaleDialog({ sale, open, onOpenChange }: { sale: Sale | null; open:
         {payMethod === 'cc' ? (
           <div className="mt-4 space-y-2">
             <Label>Cliente</Label>
-            <Select value={customerId?.toString() || ''} onValueChange={(value) => setCustomerId(Number(value))}>
-              <SelectTrigger><SelectValue placeholder="Seleccionar cliente" /></SelectTrigger>
-              <SelectContent>
-                {customersQuery.data?.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id.toString()}>
-                    {customer.name} {customer.last_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <CustomerCombobox value={customerId} onChange={setCustomerId} />
             {requiresCustomer && !customerId ? <p className="text-sm text-red-600">Seleccioná un cliente para pasar la venta a cuenta corriente.</p> : null}
           </div>
         ) : null}

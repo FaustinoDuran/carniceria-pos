@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { CalendarSearch, Receipt, X } from 'lucide-react'
+import { CalendarSearch, Eye, Receipt, X } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
 import { Money } from '@/components/common/money'
 import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,9 +16,11 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatDate, formatTime, payMethodLabel } from '@/lib/formatters'
+import { formatDate, formatMoney, formatTime, payMethodLabel } from '@/lib/formatters'
 import { Customer } from '@/features/customers/api'
 import { useCustomers } from '@/features/customers/hooks'
+import { SaleRemitoView } from '@/features/sales/components/sale-remito-view'
+import { useSale, useSaleDetails } from '@/features/sales/hooks'
 import { Debt } from '../api'
 import { useDebtPayments, useDebts, useRecordDebtPayment } from '../hooks'
 
@@ -82,6 +85,32 @@ function PaymentHistory({ debt, from, to }: { debt: Debt; from: string; to: stri
   )
 }
 
+function SaleDetailDialog({ saleId, customerName, open, onOpenChange }: {
+  saleId: number | null
+  customerName: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const sale = useSale(saleId ?? 0, open && !!saleId)
+  const details = useSaleDetails(saleId ?? 0, open && !!saleId)
+  const isLoading = sale.isLoading || details.isLoading
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(94vw,640px)]">
+        <DialogHeader>
+          <DialogTitle>Detalle de la venta {saleId ? `#${saleId}` : ''}</DialogTitle>
+        </DialogHeader>
+        {isLoading || !sale.data ? (
+          <LoadingState />
+        ) : (
+          <SaleRemitoView sale={sale.data} details={details.data ?? []} customerName={customerName} />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const debts = useDebts(customer ? { customer_id: customer.id } : undefined)
   const recordPayment = useRecordDebtPayment()
@@ -90,6 +119,9 @@ function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | 
   const [payMethod, setPayMethod] = useState<'cash' | 'credit' | 'debit' | 'transfer'>('cash')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [detailSaleId, setDetailSaleId] = useState<number | null>(null)
+  const [confirmDebt, setConfirmDebt] = useState<Debt | null>(null)
+  const customerName = customer ? `${customer.name} ${customer.last_name}` : ''
 
   function submitPayment(debt: Debt) {
     recordPayment.mutate({
@@ -97,6 +129,7 @@ function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | 
       input: { paid_amount: paidAmount, pay_method: payMethod },
     }, {
       onSuccess: () => {
+        setConfirmDebt(null)
         setActivePayment(null)
         setPaidAmount(0)
       },
@@ -156,13 +189,16 @@ function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | 
                                 <SelectItem value="transfer">Transferencia</SelectItem>
                               </SelectContent>
                             </Select>
-                            <Button size="sm" onClick={() => submitPayment(debt)} disabled={recordPayment.isPending}>
+                            <Button size="sm" onClick={() => setConfirmDebt(debt)} disabled={recordPayment.isPending || paidAmount <= 0}>
                               {recordPayment.isPending ? <><Spinner size="sm" /> Confirmando…</> : 'Confirmar'}
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => setActivePayment(null)}>Cancelar</Button>
                           </div>
                         ) : (
-                          <Button size="sm" variant="outline" onClick={() => { setActivePayment(debt.id); setPaidAmount(debt.amount) }}>Registrar pago</Button>
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="outline" onClick={() => { setActivePayment(debt.id); setPaidAmount(debt.amount) }}>Registrar pago</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setDetailSaleId(debt.sales_id)}><Eye className="h-4 w-4" /> Ver detalle</Button>
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
@@ -182,7 +218,10 @@ function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | 
                         <Receipt className="h-4 w-4 text-brand" />
                         Deuda #{debt.id} · Venta #{debt.sales_id}
                       </CardTitle>
-                      <Badge variant={debt.status === 'paid' ? 'success' : debt.status === 'partial' ? 'warning' : 'danger'}>{statusLabel[debt.status]}</Badge>
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => setDetailSaleId(debt.sales_id)}><Eye className="h-4 w-4" /> Ver detalle</Button>
+                        <Badge variant={debt.status === 'paid' ? 'success' : debt.status === 'partial' ? 'warning' : 'danger'}>{statusLabel[debt.status]}</Badge>
+                      </div>
                     </CardHeader>
                     <CardContent className="pt-0"><PaymentHistory debt={debt} from={from} to={to} /></CardContent>
                   </Card>
@@ -192,6 +231,25 @@ function AccountDialog({ customer, open, onOpenChange }: { customer: Customer | 
           </TabsContent>
         </Tabs>
       </DialogContent>
+      <SaleDetailDialog
+        saleId={detailSaleId}
+        customerName={customerName}
+        open={detailSaleId !== null}
+        onOpenChange={(next) => !next && setDetailSaleId(null)}
+      />
+      <ConfirmDialog
+        open={confirmDebt !== null}
+        onOpenChange={(next) => !next && setConfirmDebt(null)}
+        title="Confirmar pago"
+        description={
+          confirmDebt
+            ? `Vas a registrar un pago de ${formatMoney(paidAmount)} (${payMethodLabel(payMethod)}) en la deuda #${confirmDebt.id} de ${customerName}.`
+            : ''
+        }
+        confirmLabel="Registrar pago"
+        isPending={recordPayment.isPending}
+        onConfirm={() => confirmDebt && submitPayment(confirmDebt)}
+      />
     </Dialog>
   )
 }

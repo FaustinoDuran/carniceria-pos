@@ -2,6 +2,7 @@ export const queryKeys = {
   customers: (filters?: unknown) => ['customers', filters] as const,
   deletedCustomers: (filters?: unknown) => ['customers', 'deleted', filters] as const,
   sales: (filters?: unknown) => ['sales', filters] as const,
+  sale: (saleId: number) => ['sales', saleId] as const,
   saleDetails: (saleId: number) => ['sales', saleId, 'details'] as const,
   expenses: (filters?: unknown) => ['expenses', filters] as const,
   debts: (filters?: unknown) => ['debts', filters] as const,

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { createSale, deleteSale, getSaleDetails, getSales, SaleFilters, updateSale } from './api'
+import { createSale, deleteSale, getSale, getSaleDetails, getSales, SaleFilters, updateSale } from './api'
 import { getErrorMessage } from '@/lib/errors'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -14,6 +14,10 @@ export function useSales(filters?: SaleFilters) {
     getNextPageParam: (lastPage, allPages) =>
       lastPage.length === SALES_PAGE_SIZE ? allPages.length * SALES_PAGE_SIZE : undefined,
   })
+}
+
+export function useSale(saleId: number, enabled = true) {
+  return useQuery({ queryKey: queryKeys.sale(saleId), queryFn: () => getSale(saleId), enabled: enabled && saleId > 0 })
 }
 
 export function useSaleDetails(saleId: number, enabled = true) {

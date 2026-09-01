@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/common/empty-state'
 import { Money } from '@/components/common/money'
 import { Spinner } from '@/components/common/spinner'
 import { DecimalInput } from '@/components/common/decimal-input'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -50,40 +51,52 @@ function CloseReportDialog({ close, open, onOpenChange }: { close: Close | null;
 function FinishCloseDialog({ closeId, open, onOpenChange }: { closeId: number | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [expectedCash, setExpectedCash] = useState<number | null>(null)
   const [expectedCard, setExpectedCard] = useState<number | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const finishClose = useFinishClose()
 
   function submit() {
     if (!closeId) return
     finishClose.mutate(
       { id: closeId, expected_cash: expectedCash, expected_card: expectedCard },
-      { onSuccess: () => onOpenChange(false) },
+      { onSuccess: () => { setConfirmOpen(false); onOpenChange(false) } },
     )
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Cerrar caja</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <p className="text-sm text-slate-500">Se cerrarán todas las ventas y gastos abiertos del período.</p>
-          <div className="space-y-2">
-            <Label>Efectivo físico en caja</Label>
-            <DecimalInput onChange={(e) => setExpectedCash(e.target.value ? Number(e.target.value) : null)} />
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Cerrar caja</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-slate-500">Se cerrarán todas las ventas y gastos abiertos del período.</p>
+            <div className="space-y-2">
+              <Label>Efectivo físico en caja</Label>
+              <DecimalInput onChange={(e) => setExpectedCash(e.target.value ? Number(e.target.value) : null)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Cierre de posnet</Label>
+              <DecimalInput onChange={(e) => setExpectedCard(e.target.value ? Number(e.target.value) : null)} />
+              <p className="text-xs text-slate-500">Total que devuelve la terminal: créditos + débitos juntos.</p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+              <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={finishClose.isPending}>
+                {finishClose.isPending ? <><Spinner size="sm" /> Cerrando…</> : 'Confirmar cierre'}
+              </Button>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label>Cierre de posnet</Label>
-            <DecimalInput onChange={(e) => setExpectedCard(e.target.value ? Number(e.target.value) : null)} />
-            <p className="text-xs text-slate-500">Total que devuelve la terminal: créditos + débitos juntos.</p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button variant="destructive" onClick={submit} disabled={finishClose.isPending}>
-              {finishClose.isPending ? <><Spinner size="sm" /> Cerrando…</> : 'Confirmar cierre'}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="¿Cerrar caja?"
+        description="¿Estás seguro que querés cerrar caja? Luego no vas a poder reabrirla."
+        confirmLabel="Sí, cerrar caja"
+        isPending={finishClose.isPending}
+        onConfirm={submit}
+      />
+    </>
   )
 }
 

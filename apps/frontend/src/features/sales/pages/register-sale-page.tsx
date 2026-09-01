@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useCustomers } from '@/features/customers/hooks'
+import { CustomerCombobox } from '@/features/customers/components/customer-combobox'
 import { CreateSaleFormData, CreateSaleFormSchema } from '../schemas'
 import { CreateSaleInput } from '../api'
 import { useCreateSale } from '../hooks'
@@ -55,7 +55,6 @@ function formatCalculatorValue(value: number | null | undefined): string {
 
 export function RegisterSalePage() {
   const [useDetails, setUseDetails] = useState(false)
-  const customersQuery = useCustomers()
   const createSale = useCreateSale()
   const form = useForm<CreateSaleFormData>({
     resolver: zodResolver(CreateSaleFormSchema) as never,
@@ -171,16 +170,10 @@ export function RegisterSalePage() {
             {payMethod === 'cc' ? (
               <div className="space-y-2">
                 <Label>Cliente</Label>
-                <Select value={form.watch('customer_id')?.toString() || ''} onValueChange={(value) => form.setValue('customer_id', Number(value), { shouldValidate: true })}>
-                  <SelectTrigger><SelectValue placeholder="Seleccionar cliente" /></SelectTrigger>
-                  <SelectContent>
-                    {customersQuery.data?.map((customer) => (
-                      <SelectItem key={customer.id} value={customer.id.toString()}>
-                        {customer.name} {customer.last_name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <CustomerCombobox
+                  value={form.watch('customer_id')}
+                  onChange={(id) => form.setValue('customer_id', id as number, { shouldValidate: true })}
+                />
                 {form.formState.errors.customer_id ? <p className="text-xs text-red-600">{form.formState.errors.customer_id.message}</p> : null}
               </div>
             ) : null}

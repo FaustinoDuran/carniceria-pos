@@ -41,6 +41,11 @@ export async function getSales(filters?: SaleFilters): Promise<Sale[]> {
   return data
 }
 
+export async function getSale(id: number): Promise<Sale> {
+  const { data } = await apiClient.get<Sale>(`/sales/${id}`)
+  return data
+}
+
 export async function getSaleDetails(id: number): Promise<SaleDetail[]> {
   const { data } = await apiClient.get<SaleDetail[]>(`/sales/${id}/details`)
   return data
