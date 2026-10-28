@@ -12,6 +12,7 @@ services:
       TRUST_PROXY: "true"
       DB_SSL: "true"
       SUPABASE_AUTH_ENABLED: "true"
+    init: true
     restart: unless-stopped
     ports:
       - "127.0.0.1:3004:3004"
