@@ -336,6 +336,17 @@ describe('HTTP routes and middlewares', () => {
         )
     })
 
+    it('rejects a sale with too many details at the request boundary', async () => {
+        const details = Array.from({ length: 101 }, () => ({ cut_name: 'Asado', price_per_kg: 10, weight_kg: 1 }))
+
+        await request(app)
+            .post('/api/sales')
+            .send({ amount_meat: 0, amount_merchandise: 0, pay_method: 'cash', details })
+            .expect(400)
+
+        expect(saleService.create).not.toHaveBeenCalled()
+    })
+
     it('searches today open sales and returns sale details', async () => {
         ;(saleService.search as Mock).mockResolvedValue([createMockSale({ id: 12 })])
         ;(saleService.getDetails as Mock).mockResolvedValue([
