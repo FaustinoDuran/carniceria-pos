@@ -17,7 +17,11 @@ export const pool = new Pool({
     ssl: config.db.ssl ? { rejectUnauthorized: false } : undefined,
 })
 
-pool.on('error',(err) => {
-    console.error('Error inesperado en el pool de postgres',err)
-    process.exit(-1)
+// El evento 'error' del pool salta cuando un cliente OCIOSO falla (p. ej. Supabase
+// corta la conexion por inactividad o reinicia). No es fatal: el pool descarta ese
+// cliente y crea uno nuevo en la proxima query. Hacer process.exit aca convertia un
+// corte transitorio de la base en una caida total del backend (DoS autoinfligido),
+// ademas de matar las requests en curso. Logueamos y dejamos que el pool se recupere.
+pool.on('error', (err) => {
+    console.error('Error inesperado en un cliente ocioso del pool de postgres', err)
 })
