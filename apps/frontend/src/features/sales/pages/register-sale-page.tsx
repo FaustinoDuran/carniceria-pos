@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Trash2 } from 'lucide-react'
 import { KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
 import { Money } from '@/components/common/money'
 import { Spinner } from '@/components/common/spinner'
@@ -15,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CustomerCombobox } from '@/features/customers/components/customer-combobox'
 import { CreateSaleFormData, CreateSaleFormSchema } from '../schemas'
 import { CreateSaleInput } from '../api'
-import { useCreateSale } from '../hooks'
+import { useCreateSale, usePrintSaleRemito } from '../hooks'
 
 const defaultValues: CreateSaleFormData = {
   amount_meat: 0,
@@ -55,7 +56,9 @@ function formatCalculatorValue(value: number | null | undefined): string {
 
 export function RegisterSalePage() {
   const [useDetails, setUseDetails] = useState(false)
+  const [saleIdToPrint, setSaleIdToPrint] = useState<number | null>(null)
   const createSale = useCreateSale()
+  const printRemito = usePrintSaleRemito()
   const form = useForm<CreateSaleFormData>({
     resolver: zodResolver(CreateSaleFormSchema) as never,
     defaultValues,
@@ -117,7 +120,8 @@ export function RegisterSalePage() {
     }
 
     createSale.mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (sale) => {
+        if (payload.pay_method === 'cc') setSaleIdToPrint(sale.id)
         form.reset(defaultValues)
         details.replace([])
         setUseDetails(false)
@@ -239,6 +243,16 @@ export function RegisterSalePage() {
           </CardContent>
         </Card>
       </form>
+      <ConfirmDialog
+        open={saleIdToPrint !== null}
+        onOpenChange={(open) => !open && setSaleIdToPrint(null)}
+        title="¿Querés imprimir el remito?"
+        description={`La venta #${saleIdToPrint ?? ''} quedó registrada en cuenta corriente. También podés imprimirlo después desde el historial de ventas.`}
+        confirmLabel="Imprimir"
+        cancelLabel="Ahora no"
+        confirmVariant="default"
+        onConfirm={() => saleIdToPrint !== null && printRemito.mutate(saleIdToPrint)}
+      />
     </>
   )
 }

@@ -225,6 +225,23 @@ El proyecto incluye `docker-compose.prod.yml` con servicios separados para backe
 
 Tambien existe configuracion de Nginx en `deploy/nginx` para despliegue.
 
+## Impresion directa de remitos
+
+El remito se imprime desde la misma pantalla, sin abrir otra pestaña. Por seguridad, los navegadores siempre muestran su ventana de impresion y una pagina web no puede desactivarla. Para que salga directo por la impresora hay que abrir Chrome con la opcion `--kiosk-printing`.
+
+En la computadora de la caja (Windows), una sola vez:
+
+1. Elegir la impresora predeterminada en Windows y desactivar "Permitir que Windows administre mi impresora predeterminada".
+2. Crear un acceso directo con este destino, ajustando la ruta de Chrome si hace falta:
+
+```txt
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\CarniceriaPOS" --app=https://carniceria-raul.aedestec.com
+```
+
+3. Abrir el sistema desde ese acceso directo e iniciar sesion.
+
+`--user-data-dir` usa un perfil separado: sin el, si Chrome ya esta abierto, la opcion de impresion se ignora. Con esta configuracion no hay vista previa ni confirmacion, asi que todo lo que se imprima en esa ventana va directo a la impresora.
+
 ## Calidad de codigo
 
 Algunas decisiones que busque cuidar en este proyecto:

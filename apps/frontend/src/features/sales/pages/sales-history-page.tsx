@@ -1,6 +1,5 @@
 import { ChevronDown, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
@@ -17,10 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { formatDate, formatTime, payMethodLabel, saleTotal } from '@/lib/formatters'
-import { getErrorMessage } from '@/lib/errors'
 import { CustomerCombobox } from '@/features/customers/components/customer-combobox'
-import { getSaleRemitoPdf, Sale, SaleDetail } from '../api'
-import { useDeleteSale, useSaleDetails, useSales, useUpdateSale } from '../hooks'
+import { Sale, SaleDetail } from '../api'
+import { useDeleteSale, usePrintSaleRemito, useSaleDetails, useSales, useUpdateSale } from '../hooks'
 
 function SaleDetailsRow({ saleId }: { saleId: number }) {
   const details = useSaleDetails(saleId)
@@ -231,7 +229,6 @@ export function SalesHistoryPage() {
   const [expanded, setExpanded] = useState<number | null>(null)
   const [saleToDelete, setSaleToDelete] = useState<Sale | null>(null)
   const [saleToEdit, setSaleToEdit] = useState<Sale | null>(null)
-  const [printingSaleId, setPrintingSaleId] = useState<number | null>(null)
   const filters = {
     date: fullHistory ? undefined : 'today',
     close_id: fullHistory ? undefined : 'null' as const,
@@ -240,49 +237,8 @@ export function SalesHistoryPage() {
   const sales = useSales(filters)
   const saleRows = sales.data?.pages.flat() ?? []
   const deleteSale = useDeleteSale()
-
-  async function handlePrintRemito(sale: Sale) {
-    const printWindow = window.open('', '_blank')
-    setPrintingSaleId(sale.id)
-
-    if (printWindow) {
-      printWindow.document.write('<!doctype html><title>Remito</title><p>Preparando remito...</p>')
-    }
-
-    try {
-      const pdf = await getSaleRemitoPdf(sale.id)
-      const url = URL.createObjectURL(pdf)
-
-      if (!printWindow) {
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `remito-venta-${sale.id}.pdf`
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-        toast.success('Remito listo para imprimir')
-        return
-      }
-
-      printWindow.location.href = url
-      printWindow.addEventListener('load', () => {
-        try {
-          printWindow?.focus()
-          printWindow?.print()
-        } catch {
-          // Some PDF viewers do not expose print control to the opener.
-        }
-      }, { once: true })
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
-      toast.success('Remito listo para imprimir')
-    } catch (error) {
-      if (printWindow && !printWindow.closed) {
-        printWindow.close()
-      }
-      toast.error(getErrorMessage(error))
-    } finally {
-      setPrintingSaleId(null)
-    }
-  }
+  const printRemito = usePrintSaleRemito()
+  const printingSaleId = printRemito.isPending ? printRemito.variables : null
 
   return (
     <>
@@ -331,7 +287,7 @@ export function SalesHistoryPage() {
                           size="icon"
                           title="Imprimir remito"
                           disabled={printingSaleId === sale.id}
-                          onClick={() => handlePrintRemito(sale)}
+                          onClick={() => printRemito.mutate(sale.id)}
                         >
                           {printingSaleId === sale.id ? <Spinner size="sm" /> : <Printer className="h-4 w-4" />}
                         </Button>

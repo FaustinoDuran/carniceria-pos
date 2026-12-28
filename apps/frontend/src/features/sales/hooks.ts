@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { createSale, deleteSale, getSale, getSaleDetails, getSales, SaleFilters, updateSale } from './api'
+import { createSale, deleteSale, getSale, getSaleDetails, getSaleRemitoPdf, getSales, SaleFilters, updateSale } from './api'
 import { getErrorMessage } from '@/lib/errors'
+import { printPdf } from '@/lib/print-pdf'
 import { queryKeys } from '@/lib/query-keys'
 
 export const SALES_PAGE_SIZE = 50
@@ -35,6 +36,17 @@ export function useCreateSale() {
       queryClient.invalidateQueries({ queryKey: ['closes'] })
     },
     onError: (error) => toast.error(getErrorMessage(error)),
+  })
+}
+
+export function usePrintSaleRemito() {
+  return useMutation({
+    mutationFn: async (saleId: number) => printPdf(await getSaleRemitoPdf(saleId), `remito-venta-${saleId}.pdf`),
+    onMutate: () => ({ toastId: toast.loading('Preparando remito…') }),
+    onSuccess: (result, _saleId, { toastId }) => {
+      toast.success(result === 'printed' ? 'Remito listo para imprimir' : 'Remito descargado. Abrilo para imprimirlo.', { id: toastId })
+    },
+    onError: (error, _saleId, context) => toast.error(getErrorMessage(error), { id: context?.toastId }),
   })
 }
 

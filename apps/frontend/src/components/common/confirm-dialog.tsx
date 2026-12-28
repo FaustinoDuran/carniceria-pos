@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel?: string
+  cancelLabel?: string
+  confirmVariant?: 'default' | 'destructive'
   isPending?: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
@@ -26,6 +28,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  confirmVariant = 'destructive',
   isPending,
   onOpenChange,
   onConfirm,
@@ -39,10 +43,10 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button variant="outline">Cancelar</Button>
+            <Button variant="outline">{cancelLabel}</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="destructive" disabled={isPending} onClick={onConfirm}>
+            <Button variant={confirmVariant} disabled={isPending} onClick={onConfirm}>
               {isPending ? <><Spinner size="sm" /> Procesando…</> : confirmLabel}
             </Button>
           </AlertDialogAction>
