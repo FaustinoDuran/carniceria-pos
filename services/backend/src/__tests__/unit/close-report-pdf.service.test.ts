@@ -1,40 +1,23 @@
-import puppeteer from 'puppeteer'
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeReportPdfService } from '../../features/closes/close-report-pdf.service'
 import { createMockExpense, mockCloseReportData } from './mocks'
 
-vi.mock('puppeteer', () => ({
-    default: {
-        launch: vi.fn(),
-    },
-}))
+const { renderPdf } = vi.hoisted(() => ({ renderPdf: vi.fn() }))
+
+vi.mock('../../shared/pdf-renderer', () => ({ renderPdf }))
 
 describe('CloseReportPdfService', () => {
-    const pdfBytes = new Uint8Array([37, 80, 68, 70])
-    const page = {
-        setContent: vi.fn(),
-        pdf: vi.fn(),
-    }
-    const browser = {
-        newPage: vi.fn(),
-        close: vi.fn(),
-    }
+    const pdf = Buffer.from('%PDF')
 
     beforeEach(() => {
         vi.clearAllMocks()
-        page.setContent.mockResolvedValue(undefined)
-        page.pdf.mockResolvedValue(pdfBytes)
-        browser.newPage.mockResolvedValue(page)
-        browser.close.mockResolvedValue(undefined)
-        ;(puppeteer.launch as Mock).mockResolvedValue(browser)
+        renderPdf.mockResolvedValue(pdf)
     })
 
-    it('generates a close report PDF from HTML and closes the browser', async () => {
+    it('generates a close report PDF from HTML', async () => {
         const result = await closeReportPdfService.generateCloseReportPdf(mockCloseReportData)
-        const [html, setContentOptions] = page.setContent.mock.calls[0]
+        const [html, options] = renderPdf.mock.calls[0]
 
-        expect(puppeteer.launch).toHaveBeenCalledWith({})
-        expect(browser.newPage).toHaveBeenCalledTimes(1)
         expect(html).toContain('Carniceria POS')
         expect(html).toContain('Reporte de cierre de caja')
         expect(html).toContain(`Cierre #${mockCloseReportData.close.id}`)
@@ -64,8 +47,7 @@ describe('CloseReportPdfService', () => {
         expect(html).toContain('Boletas cta cte')
         expect(html).toContain('Arqueo de caja')
         expect(html).toContain('Arqueo de posnet')
-        expect(setContentOptions).toEqual({ waitUntil: 'load' })
-        expect(page.pdf).toHaveBeenCalledWith({
+        expect(options).toEqual({
             format: 'A4',
             printBackground: true,
             margin: {
@@ -75,18 +57,14 @@ describe('CloseReportPdfService', () => {
                 left: '14mm',
             },
         })
-        expect(Buffer.isBuffer(result)).toBe(true)
-        expect(result).toEqual(Buffer.from(pdfBytes))
-        expect(browser.close).toHaveBeenCalledTimes(1)
+        expect(result).toBe(pdf)
     })
 
-    it('closes the browser when PDF generation fails', async () => {
+    it('propagates PDF generation errors', async () => {
         const error = new Error('PDF failed')
-        page.pdf.mockRejectedValue(error)
+        renderPdf.mockRejectedValue(error)
 
         await expect(closeReportPdfService.generateCloseReportPdf(mockCloseReportData)).rejects.toThrow(error)
-
-        expect(browser.close).toHaveBeenCalledTimes(1)
     })
 
     it('marca los montos declarados faltantes en vez de mostrarlos como cero', async () => {
@@ -107,7 +85,7 @@ describe('CloseReportPdfService', () => {
 
         await closeReportPdfService.generateCloseReportPdf(report)
 
-        const html = page.setContent.mock.calls[0][0] as string
+        const html = renderPdf.mock.calls[0][0] as string
         expect(html).toContain('sin declarar')
         expect(html).toContain('no se puede calcular el cuadre')
     })
@@ -125,7 +103,7 @@ describe('CloseReportPdfService', () => {
 
         await closeReportPdfService.generateCloseReportPdf(report)
 
-        const html = page.setContent.mock.calls[0][0] as string
+        const html = renderPdf.mock.calls[0][0] as string
         expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
         expect(html).toContain('Gasto &quot;especial&quot; &amp; urgente')
         expect(html).not.toContain('<script>alert(1)</script>')

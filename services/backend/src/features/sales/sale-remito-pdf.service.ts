@@ -1,4 +1,5 @@
-import puppeteer, { Browser, LaunchOptions, PDFOptions } from 'puppeteer'
+import type { PDFOptions } from 'puppeteer'
+import { renderPdf } from '../../shared/pdf-renderer'
 import { SaleRemitoData } from './sale.service.interface'
 
 const currencyFormatter = new Intl.NumberFormat('es-AR', {
@@ -358,34 +359,9 @@ function renderRemitoHtml(data: SaleRemitoData): string {
 `
 }
 
-function buildLaunchOptions(): LaunchOptions {
-    const options: LaunchOptions = {}
-
-    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
-        options.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
-    }
-
-    if (process.env.PUPPETEER_NO_SANDBOX === 'true') {
-        options.args = ['--no-sandbox', '--disable-setuid-sandbox']
-    }
-
-    return options
-}
-
 export class SaleRemitoPdfService {
     async generateSaleRemitoPdf(data: SaleRemitoData): Promise<Buffer> {
-        let browser: Browser | undefined
-
-        try {
-            browser = await puppeteer.launch(buildLaunchOptions())
-            const page = await browser.newPage()
-            await page.setContent(renderRemitoHtml(data), { waitUntil: 'load' })
-            const pdf = await page.pdf(pdfOptions)
-
-            return Buffer.from(pdf)
-        } finally {
-            await browser?.close()
-        }
+        return renderPdf(renderRemitoHtml(data), pdfOptions)
     }
 }
 

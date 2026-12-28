@@ -1,4 +1,5 @@
-import puppeteer, { Browser, LaunchOptions, PDFOptions } from 'puppeteer'
+import type { PDFOptions } from 'puppeteer'
+import { renderPdf } from '../../shared/pdf-renderer'
 import { CloseReportData } from './types'
 
 const currencyFormatter = new Intl.NumberFormat('es-AR', {
@@ -775,34 +776,9 @@ function renderCloseReportHtml(report: CloseReportData): string {
 `
 }
 
-function buildLaunchOptions(): LaunchOptions {
-    const options: LaunchOptions = {}
-
-    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
-        options.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
-    }
-
-    if (process.env.PUPPETEER_NO_SANDBOX === 'true') {
-        options.args = ['--no-sandbox', '--disable-setuid-sandbox']
-    }
-
-    return options
-}
-
 export class CloseReportPdfService {
     async generateCloseReportPdf(report: CloseReportData): Promise<Buffer> {
-        let browser: Browser | undefined
-
-        try {
-            browser = await puppeteer.launch(buildLaunchOptions())
-            const page = await browser.newPage()
-            await page.setContent(renderCloseReportHtml(report), { waitUntil: 'load' })
-            const pdf = await page.pdf(pdfOptions)
-
-            return Buffer.from(pdf)
-        } finally {
-            await browser?.close()
-        }
+        return renderPdf(renderCloseReportHtml(report), pdfOptions)
     }
 }
 
